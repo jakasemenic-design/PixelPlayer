@@ -140,6 +140,8 @@ import com.theveloper.pixelplay.data.model.SortOption
 import com.theveloper.pixelplay.data.model.StorageFilter
 import com.theveloper.pixelplay.presentation.components.MiniPlayerHeight
 import com.theveloper.pixelplay.presentation.components.SmartImage
+import com.theveloper.pixelplay.presentation.components.FolderArt
+import com.theveloper.pixelplay.presentation.components.rememberCoverImageAccess
 import com.theveloper.pixelplay.presentation.components.resolveMainScreenBottomGradientHeight
 import com.theveloper.pixelplay.presentation.components.resolveNavBarOccupiedHeight
 import androidx.compose.foundation.layout.WindowInsets
@@ -2855,7 +2857,7 @@ fun LibraryFoldersTab(
     onRequestCrossFolderLocate: (String) -> Unit = {}
 ) {
     // List state moved inside AnimatedContent to prevent state sharing issues during transitions
-
+    val hasImageAccess = rememberCoverImageAccess()
 
     AnimatedContent(
         targetState = Pair(isPlaylistView, currentFolder?.path ?: FOLDER_NAVIGATION_ROOT_KEY),
@@ -3079,6 +3081,7 @@ fun LibraryFoldersTab(
                                     items(itemsToShow, key = { it.path }, contentType = { "folder_card" }) { folder ->
                                         FolderPlaylistItem(
                                             folder = folder,
+                                            hasImageAccess = hasImageAccess,
                                             onClick = { onFolderAsPlaylistClick(folder) }
                                         )
                                     }
@@ -3086,6 +3089,7 @@ fun LibraryFoldersTab(
                                     items(itemsToShow, key = { it.path }, contentType = { "folder_list" }) { folder ->
                                         FolderListItem(
                                             folder = folder,
+                                            hasImageAccess = hasImageAccess,
                                             onClick = { onFolderClick(folder.path) }
                                         )
                                     }
@@ -3133,7 +3137,7 @@ fun LibraryFoldersTab(
 }
 
 @Composable
-fun FolderPlaylistItem(folder: MusicFolder, onClick: () -> Unit) {
+fun FolderPlaylistItem(folder: MusicFolder, hasImageAccess: Boolean, onClick: () -> Unit) {
     val previewSongs = remember(folder) { folder.collectAllSongs().take(9) }
 
     Card(
@@ -3147,10 +3151,12 @@ fun FolderPlaylistItem(folder: MusicFolder, onClick: () -> Unit) {
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PlaylistArtCollage(
-                songs = previewSongs,
-                modifier = Modifier.size(48.dp)
-            )
+            FolderArt(folder.path, hasImageAccess, Modifier.size(48.dp)) {
+                PlaylistArtCollage(
+                    songs = previewSongs,
+                    modifier = Modifier.size(48.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -3173,7 +3179,7 @@ fun FolderPlaylistItem(folder: MusicFolder, onClick: () -> Unit) {
 }
 
 @Composable
-fun FolderListItem(folder: MusicFolder, onClick: () -> Unit) {
+fun FolderListItem(folder: MusicFolder, hasImageAccess: Boolean, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -3182,15 +3188,17 @@ fun FolderListItem(folder: MusicFolder, onClick: () -> Unit) {
         )
     ) {
         Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_folder),
-                contentDescription = stringResource(R.string.library_cd_folder),
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-                    .padding(8.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
-            )
+            FolderArt(folder.path, hasImageAccess, Modifier.size(48.dp)) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_folder),
+                    contentDescription = stringResource(R.string.library_cd_folder),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                        .padding(8.dp),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(folder.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
